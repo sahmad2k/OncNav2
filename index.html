@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Oncology Patient Education & Trial Finder</title>
+<title>Oncology Patient Education & Clinical Trial Finder</title>
 <style>
   body { font-family: Arial, sans-serif; margin: 0; padding: 0; line-height: 1.6; }
   header { background: #2c3e50; color: white; padding: 1rem; text-align: center; }
@@ -16,6 +16,7 @@
   input, select, button { padding: 0.5rem; margin-top: 0.25rem; }
   .trial-list { margin-top: 1rem; }
   .trial-card { border: 1px solid #bdc3c7; border-radius: 4px; padding: 1rem; margin-bottom: 1rem; }
+  .glossary-card { border: 1px solid #bdc3c7; border-radius: 4px; padding: 1rem; margin-top: 1rem; background: #f5f5f5; }
 </style>
 </head>
 <body>
@@ -25,6 +26,7 @@
 <nav>
   <a href="#education">Education</a>
   <a href="#trialFinder">Find Trials</a>
+  <a href="#glossary">Glossary</a>
   <a href="#resources">Resources</a>
 </nav>
 
@@ -39,7 +41,9 @@
       <option value="lung">Lung Cancer</option>
       <option value="prostate">Prostate Cancer</option>
       <option value="colon">Colon Cancer</option>
-      <!-- additional types -->
+      <option value="ovarian">Ovarian Cancer</option>
+      <option value="leukemia">Leukemia</option>
+      <option value="melanoma">Melanoma</option>
     </select>
     <button onclick="loadEducation()">Learn</button>
     <div id="educationContent"></div>
@@ -58,6 +62,15 @@
     <div id="trialResults" class="trial-list"></div>
   </section>
 
+  <section id="glossary">
+    <h2>Glossary of Cancer Terms</h2>
+    <p>Look up common cancer-related terms to improve your understanding.</p>
+    <label for="term">Enter a term (e.g., remission, metastasis):</label>
+    <input type="text" id="term" placeholder="Enter term" />
+    <button onclick="lookupTerm()">Look Up</button>
+    <div id="glossaryResult" class="glossary-card"></div>
+  </section>
+
   <section id="resources">
     <h2>Health‑Literacy Resources</h2>
     <ul>
@@ -70,7 +83,7 @@
 </div>
 
 <script>
-// Example content for education section; in real app, fetch from a backend or static JSON
+// Education content for various cancer types
 const educationData = {
   breast: {
     title: 'Breast Cancer Overview',
@@ -87,6 +100,18 @@ const educationData = {
   colon: {
     title: 'Colon Cancer Overview',
     body: 'Colon cancer often begins as a polyp. Screening, surgical resection, chemotherapy and targeted drugs are treatment options. Talk with your doctor about stage and prognosis.'
+  },
+  ovarian: {
+    title: 'Ovarian Cancer Overview',
+    body: 'Ovarian cancer arises from the cells of the ovaries. Symptoms are often vague; diagnosis frequently occurs at later stages. Treatments include surgery and chemotherapy. Discuss genetic testing and targeted therapies with your oncologist.'
+  },
+  leukemia: {
+    title: 'Leukemia Overview',
+    body: 'Leukemia is a cancer of blood-forming tissues, including bone marrow. Types include acute and chronic forms. Treatment often involves chemotherapy, targeted drugs and sometimes stem cell transplant.'
+  },
+  melanoma: {
+    title: 'Melanoma Overview',
+    body: 'Melanoma is a serious form of skin cancer. Early-stage melanoma can often be cured with surgery. Advanced melanoma may require immunotherapy, targeted therapy or clinical trials.'
   }
 };
 
@@ -102,9 +127,32 @@ function loadEducation() {
   contentDiv.innerHTML = `<h3>${data.title}</h3><p>${data.body}</p>`;
 }
 
-// Simple search using ClinicalTrials.gov API v2 (public)
-// API docs: https://clinicaltrials.gov/api/v2/
-// Note: This example fetches only the first few results for demonstration.
+// Glossary data for terms
+const glossaryData = {
+  prognosis: 'Prognosis refers to the likely outcome or course of a disease; it is the chance of recovery or recurrence.',
+  remission: 'Remission means that the signs and symptoms of cancer are reduced or have disappeared. Complete remission means all signs have disappeared.',
+  chemotherapy: 'Chemotherapy is a type of cancer treatment that uses drugs to kill cancer cells or stop them from growing.',
+  biopsy: 'A biopsy is a procedure that removes a small piece of tissue for examination under a microscope to check for cancer cells.',
+  metastasis: 'Metastasis occurs when cancer cells spread from the place where they first formed to another part of the body.',
+  immunotherapy: 'Immunotherapy is a type of cancer treatment that helps your immune system fight cancer. It can include checkpoint inhibitors, CAR T-cell therapy and cancer vaccines.'
+};
+
+function lookupTerm() {
+  const termInput = document.getElementById('term').value.trim().toLowerCase();
+  const resultDiv = document.getElementById('glossaryResult');
+  if (!termInput) {
+    resultDiv.innerHTML = '<p>Please enter a term.</p>';
+    return;
+  }
+  const definition = glossaryData[termInput];
+  if (definition) {
+    resultDiv.innerHTML = `<strong>${termInput}</strong>: ${definition}`;
+  } else {
+    resultDiv.innerHTML = `<p>No definition found for "${termInput}". Try another term.</p>`;
+  }
+}
+
+// Search using ClinicalTrials.gov API v2
 async function searchTrials() {
   const condition = document.getElementById('condition').value.trim();
   const city = document.getElementById('city').value.trim();
@@ -114,14 +162,12 @@ async function searchTrials() {
     resultsDiv.innerHTML = '<p>Please enter a condition/cancer type.</p>';
     return;
   }
-  // Build query parameters
   const base = 'https://clinicaltrials.gov/api/v2/studies';
   const params = new URLSearchParams({
-    'pageSize': 5,
+    'pageSize': 10,
     'query.terms': condition,
     'status': 'Recruiting'
   });
-  // Optionally add location filter (city or ZIP)
   if (city) params.append('locations.city', city);
   try {
     const resp = await fetch(`${base}?${params.toString()}`);
