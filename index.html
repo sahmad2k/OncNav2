@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Oncology Patient Education & Trial Finder</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; padding: 0; line-height: 1.6; }
+  header { background: #2c3e50; color: white; padding: 1rem; text-align: center; }
+  nav { background: #34495e; color: white; padding: 0.5rem; display: flex; gap: 1rem; }
+  nav a { color: white; text-decoration: none; }
+  .container { max-width: 900px; margin: auto; padding: 1rem; }
+  section { margin-bottom: 2rem; }
+  h2 { border-bottom: 2px solid #ecf0f1; padding-bottom: 0.5rem; }
+  label { display: block; margin-top: 0.5rem; }
+  input, select, button { padding: 0.5rem; margin-top: 0.25rem; }
+  .trial-list { margin-top: 1rem; }
+  .trial-card { border: 1px solid #bdc3c7; border-radius: 4px; padding: 1rem; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Oncology Health Literacy & Clinical Trial Finder</h1>
+</header>
+<nav>
+  <a href="#education">Education</a>
+  <a href="#trialFinder">Find Trials</a>
+  <a href="#resources">Resources</a>
+</nav>
+
+<div class="container">
+  <section id="education">
+    <h2>Learn About Your Cancer Diagnosis</h2>
+    <p>Use this section to explore information about different cancer types, staging, and prognosis. This is general information; always consult your health‑care team for details.</p>
+    <label for="cancerType">Select your cancer type:</label>
+    <select id="cancerType">
+      <option value="">Choose...</option>
+      <option value="breast">Breast Cancer</option>
+      <option value="lung">Lung Cancer</option>
+      <option value="prostate">Prostate Cancer</option>
+      <option value="colon">Colon Cancer</option>
+      <!-- additional types -->
+    </select>
+    <button onclick="loadEducation()">Learn</button>
+    <div id="educationContent"></div>
+  </section>
+
+  <section id="trialFinder">
+    <h2>Find Clinical Trials</h2>
+    <p>Enter your cancer type and location to search ClinicalTrials.gov for recruiting studies. Results will show trial titles, conditions and contact details.  Confirm eligibility with your doctor before enrolling.</p>
+    <label for="condition">Cancer type / Condition:</label>
+    <input type="text" id="condition" placeholder="e.g., breast cancer" />
+
+    <label for="city">City or ZIP code (optional):</label>
+    <input type="text" id="city" placeholder="e.g., 10016" />
+
+    <button onclick="searchTrials()">Search Trials</button>
+    <div id="trialResults" class="trial-list"></div>
+  </section>
+
+  <section id="resources">
+    <h2>Health‑Literacy Resources</h2>
+    <ul>
+      <li><a href="https://clinicaltrials.gov/" target="_blank" rel="noopener">ClinicalTrials.gov — searchable registry of trials</a></li>
+      <li><a href="https://www.nih.gov/health-information/nih-clinical-research-trials-you/finding-clinical-trial" target="_blank" rel="noopener">NIH guide to finding clinical trials</a></li>
+      <li><a href="https://www.pfizer.com/news/announcements/patient-friendly-health-literacy-resources-cancer-patients-and-caregivers" target="_blank" rel="noopener">Pfizer’s patient‑friendly resources on clinical trials</a></li>
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/34767562/" target="_blank" rel="noopener">Systematic review on health literacy in cancer care</a></li>
+    </ul>
+  </section>
+</div>
+
+<script>
+// Example content for education section; in real app, fetch from a backend or static JSON
+const educationData = {
+  breast: {
+    title: 'Breast Cancer Overview',
+    body: 'Breast cancer originates in breast tissue. Prognosis depends on stage, hormone receptor status and other factors. Early detection and personalized treatment plans are key. Discuss your specific situation with your oncologist.'
+  },
+  lung: {
+    title: 'Lung Cancer Overview',
+    body: 'Lung cancer can be non‑small cell or small cell. Stage and histology determine treatment options. Stopping smoking, targeted therapies and clinical trials may be part of care.'
+  },
+  prostate: {
+    title: 'Prostate Cancer Overview',
+    body: 'Prostate cancer is common among men. Active surveillance, surgery, radiation and hormone therapies are typical treatments depending on stage and risk score.'
+  },
+  colon: {
+    title: 'Colon Cancer Overview',
+    body: 'Colon cancer often begins as a polyp. Screening, surgical resection, chemotherapy and targeted drugs are treatment options. Talk with your doctor about stage and prognosis.'
+  }
+};
+
+function loadEducation() {
+  const select = document.getElementById('cancerType');
+  const contentDiv = document.getElementById('educationContent');
+  const value = select.value;
+  if (!value) {
+    contentDiv.innerHTML = '<p>Please choose a cancer type.</p>';
+    return;
+  }
+  const data = educationData[value];
+  contentDiv.innerHTML = `<h3>${data.title}</h3><p>${data.body}</p>`;
+}
+
+// Simple search using ClinicalTrials.gov API v2 (public)
+// API docs: https://clinicaltrials.gov/api/v2/
+// Note: This example fetches only the first few results for demonstration.
+async function searchTrials() {
+  const condition = document.getElementById('condition').value.trim();
+  const city = document.getElementById('city').value.trim();
+  const resultsDiv = document.getElementById('trialResults');
+  resultsDiv.innerHTML = 'Searching…';
+  if (!condition) {
+    resultsDiv.innerHTML = '<p>Please enter a condition/cancer type.</p>';
+    return;
+  }
+  // Build query parameters
+  const base = 'https://clinicaltrials.gov/api/v2/studies';
+  const params = new URLSearchParams({
+    'pageSize': 5,
+    'query.terms': condition,
+    'status': 'Recruiting'
+  });
+  // Optionally add location filter (city or ZIP)
+  if (city) params.append('locations.city', city);
+  try {
+    const resp = await fetch(`${base}?${params.toString()}`);
+    const data = await resp.json();
+    if (!data.studies || data.studies.length === 0) {
+      resultsDiv.innerHTML = '<p>No recruiting trials found. Try broadening your search.</p>';
+      return;
+    }
+    resultsDiv.innerHTML = '';
+    data.studies.forEach((trial) => {
+      const card = document.createElement('div');
+      card.className = 'trial-card';
+      const title = trial.briefTitle || 'No title';
+      const conditionList = trial.conditions?.join(', ') || 'N/A';
+      const locationList = trial.locations?.map(loc => `${loc.city}, ${loc.stateProvince}`).join('; ') || 'N/A';
+      card.innerHTML = `
+        <strong>${title}</strong><br />
+        <em>Conditions:</em> ${conditionList}<br />
+        <em>Locations:</em> ${locationList}<br />
+        <a href="https://clinicaltrials.gov/study/${trial.nctId}" target="_blank" rel="noopener">View Details</a>
+      `;
+      resultsDiv.appendChild(card);
+    });
+  } catch (error) {
+    console.error(error);
+    resultsDiv.innerHTML = '<p>There was an error retrieving trials. Please try again later.</p>';
+  }
+}
+</script>
+</body>
+</html>
